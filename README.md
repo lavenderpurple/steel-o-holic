@@ -22,3 +22,7 @@ Needs Node 18+. Works on Render, Railway, Fly.io or any VPS (`npm start`, uses `
 3. Runtime: Node. Build command: `npm install`. Start command: `npm start`.
 4. Deploy. Render sets `PORT` for you.
 5. Optional: add your own domain under Settings > Custom Domains.
+
+## Optional: "In plain words" explainer
+Set an `ANTHROPIC_API_KEY` environment variable (Render: Environment tab) and each topic gets a short beginner-friendly
+summary written from the fetched sources. Without the key the site works normally and the box is hidden.
