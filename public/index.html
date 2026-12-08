@@ -45,6 +45,11 @@ a.card strong{font-weight:500;line-height:1.4}
 .find input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a.card{transition:border-color .15s}
 .state em{font-style:normal;color:#e8590c}
+.plain{background:var(--card);border:1px solid var(--line);border-left:4px solid #e8590c;border-radius:8px;padding:16px 20px;margin-bottom:20px}
+.plain ul{margin:8px 0;padding-left:20px}.plain p{margin:0 0 8px;max-width:70ch}.plain h3{margin-bottom:8px}
+.ref img{float:right;max-width:140px;max-height:140px;object-fit:cover;border-radius:6px;margin:0 0 8px 16px}
+.abs{color:var(--mute);font-size:.88rem;line-height:1.5}
+.rel{font-size:.88rem;color:var(--mute);margin-top:6px}.rel a{color:var(--accent)}
 footer{max-width:960px;margin:64px auto 40px;padding:0 20px;color:var(--mute);font-size:.85rem}
 </style>
 </head>
@@ -60,7 +65,7 @@ footer{max-width:960px;margin:64px auto 40px;padding:0 20px;color:var(--mute);fo
   <div class="chips" id="chips"></div>
   <div id="out" aria-live="polite"></div>
 </main>
-<footer>Sources: Wikipedia, OpenAlex (research papers), Google News. Content belongs to the original publishers.</footer>
+<footer>Sources: Wikipedia, OpenAlex, Crossref, arXiv, Google News and Bing News. Content belongs to the original publishers.</footer>
 
 <script>
 const SECTIONS = {
@@ -105,6 +110,17 @@ function renderChips() {
     `<button data-i="${i}" aria-pressed="${i === topic}">${esc(t[0])}</button>`).join("");
 }
 
+async function explain(topic, d, my) {
+  try {
+    const ctx = [d.reference?.extract, ...d.papers.slice(0, 5).map((p) => `${p.title}. ${p.abstract || ""}`)].filter(Boolean).join("\n");
+    const r = await (await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, context: ctx }) })).json();
+    if (my !== token || !r.text) return;
+    const lines = r.text.split("\n").filter((l) => l.trim());
+    const body = lines.map((l) => (l.startsWith("- ") ? `<li>${esc(l.slice(2))}</li>` : `<p>${esc(l)}</p>`)).join("").replace(/(<li>.*<\/li>)+/s, (m) => `<ul>${m}</ul>`);
+    const el = $("plain"); el.hidden = false;
+    el.innerHTML = `<h3>In plain words</h3>${body}<p class="meta">Simplified by AI from the sources below. Check the originals for exact figures.</p>`;
+  } catch {}
+}
 async function load() {
   const s = SECTIONS[sec], t = topic < 0 ? [custom, custom] : s.topics[topic], my = ++token;
   $("out").innerHTML = `<div class="state">${WAIT[Math.floor(Math.random() * WAIT.length)]}</div>`;
@@ -120,13 +136,14 @@ async function load() {
     const q = `${t[0]} ${s.suffix}`.trim();
     const d = await (await fetch(`/api/topic?q=${encodeURIComponent(q)}&wiki=${encodeURIComponent(s.recent ? "" : t[1])}&recent=${s.recent ? 1 : 0}`)).json();
     if (my !== token) return;
-    let html = "";
-    if (d.reference) html += `<section class="ref"><h2>${esc(d.reference.title)}</h2><p>${esc(d.reference.extract)}</p><a class="src" href="${esc(d.reference.url)}" target="_blank" rel="noopener noreferrer">Source: ${esc(d.reference.source)}</a></section>`;
-    html += `<h3>Research papers</h3>`;
+    let html = `<section class="plain" id="plain" hidden></section>`;
+    if (d.reference) html += `<section class="ref">${d.reference.image ? `<img src="${esc(d.reference.image)}" alt="" loading="lazy">` : ""}<h2>${esc(d.reference.title)}</h2><p>${esc(d.reference.extract)}</p><a class="src" href="${esc(d.reference.url)}" target="_blank" rel="noopener noreferrer">Source: Wikipedia</a>${d.reference.related?.length ? `<div class="rel">Related: ${d.reference.related.map((r) => `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>`).join(", ")}</div>` : ""}</section>`;
+    html += `<h3>Research papers from ${esc(d.sources.join(", ") || "no source")}</h3>`;
     html += d.papers.length
-      ? `<div class="grid">${d.papers.map((p) => `<a class="card" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(p.title)}</strong><span class="meta">${esc(p.authors)}${p.venue ? " · " + esc(p.venue) : ""} · ${p.year}</span><span class="src">Source: ${esc(p.source)}</span></a>`).join("")}</div>`
+      ? `<div class="grid">${d.papers.map((p) => `<a class="card" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(p.title)}</strong>${p.abstract ? `<span class="abs">${esc(p.abstract)}</span>` : ""}<span class="meta">${esc(p.authors)}${p.venue ? " · " + esc(p.venue) : ""} · ${esc(p.year)}</span><span class="src">Source: ${esc(p.source)}</span></a>`).join("")}</div>`
       : `<div class="state">${esc(d.error || "No papers found for this topic.")}</div>`;
     $("out").innerHTML = html;
+    explain(q, d, my);
   } catch {
     if (my === token) $("out").innerHTML = `<div class="state">Could not load this topic. Check your connection and select it again.</div>`;
   }
