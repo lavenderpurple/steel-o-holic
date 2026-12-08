@@ -1,5 +1,6 @@
 import express from "express";
 import path from "path";
+import fs from "fs";
 import { fileURLToPath } from "url";
 
 const app = express();
@@ -112,5 +113,10 @@ app.get("/api/news", async (req, res) => {
 });
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
+// Serve index.html from /public, or from the repo root if it was uploaded there
+const home = ["public/index.html", "index.html"].map((f) => path.join(dir, f)).find((f) => fs.existsSync(f));
+app.get("/", (req, res) =>
+  home ? res.sendFile(home) : res.status(500).send("index.html not found. Put it in a folder named public.")
+);
 app.use(express.static(path.join(dir, "public")));
 app.listen(PORT, () => console.log(`Forge Hub running on http://localhost:${PORT}`));
