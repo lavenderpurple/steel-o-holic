@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge Hub: forged steel in automotive</title>
+<meta name="description" content="Live study and reference material on forged steel for automotive use.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7f8;--card:#fff;--ink:#1c2127;--mute:#626b75;--line:#dfe3e7;--accent:#1f4e79;--chip:#e9edf1}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--card:#1b2026;--ink:#e8ebee;--mute:#98a2ad;--line:#2b323a;--accent:#7fb2e0;--chip:#242b33}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Public Sans",system-ui,sans-serif}
+header,main{max-width:960px;margin:0 auto;padding:0 20px}
+header{padding-top:56px}
+h1{font-size:clamp(1.9rem,5vw,2.8rem);font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:0 0 10px}
+h1::after{content:"";display:block;width:64px;height:4px;border-radius:2px;margin-top:14px;background:linear-gradient(90deg,var(--accent),#e8590c)}
+header p{color:var(--mute);margin:0;max-width:60ch}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:32px}
+nav div{max-width:960px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);font:inherit;font-weight:500;padding:14px 12px;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 20px}
+.chips button{background:var(--chip);color:var(--ink);border:0;border-radius:999px;padding:6px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.intro{color:var(--mute);margin:24px 0 0}
+.ref{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:28px}
+.ref h2{margin:0 0 8px;font-size:1.15rem}
+.ref p{margin:0 0 10px;max-width:70ch}
+h3{font-size:.95rem;font-weight:600;color:var(--mute);margin:0 0 12px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+a.card{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;color:inherit;text-decoration:none}
+a.card:hover{border-color:var(--accent)}
+a.card strong{font-weight:500;line-height:1.4}
+.meta{color:var(--mute);font-size:.85rem;margin-top:auto}
+.src{color:var(--accent);font-size:.85rem}
+.state{color:var(--mute);padding:24px 0}
+.find{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 0}
+.find input{flex:1 1 260px;font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.find button{font:inherit;font-weight:500;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.find button.go{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.find input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a.card{transition:border-color .15s}
+.state em{font-style:normal;color:#e8590c}
+footer{max-width:960px;margin:64px auto 40px;padding:0 20px;color:var(--mute);font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>Forged steel for cars, explained</h1>
+  <p>Pick a grade, a test or a part and get a clear summary plus the latest research. It's all fetched live, and every card shows where it came from.</p>
+</header>
+<nav><div id="tabs" role="tablist"></div></nav>
+<main>
+  <p class="intro" id="intro"></p>
+  <form class="find" id="find"><input id="q" type="search" aria-label="Search any topic" autocomplete="off"><button class="go" type="submit">Search</button><button type="button" id="rand">Surprise me</button></form>
+  <div class="chips" id="chips"></div>
+  <div id="out" aria-live="polite"></div>
+</main>
+<footer>Sources: Wikipedia, OpenAlex (research papers), Google News. Content belongs to the original publishers.</footer>
+
+<script>
+const SECTIONS = {
+  grades: { label: "Steel grades", intro: "Compositions and properties of steels commonly forged for automotive parts.", suffix: "forged steel", topics: [
+    ["AISI 4140", "AISI 4140 steel"], ["AISI 4340", "4340 steel"], ["C45 / 1045", "AISI 1045 steel"], ["20MnCr5 / 8620", "8620 steel"],
+    ["42CrMo4", "42CrMo4 steel"], ["Microalloyed (38MnVS6)", "Microalloyed steel"], ["16MnCr5", "16MnCr5 case hardening steel"], ["Stainless 17-4 PH", "17-4 PH stainless steel"]] },
+  tests: { label: "Tests", intro: "How forged steel is verified for strength, fatigue life and defects.", suffix: "forging testing", topics: [
+    ["Tensile test", "Tensile testing"], ["Hardness", "Hardness test"], ["Charpy impact", "Charpy impact test"], ["Fatigue", "Fatigue (material)"],
+    ["Ultrasonic testing", "Ultrasonic testing"], ["Magnetic particle", "Magnetic particle inspection"], ["Metallography", "Metallography"], ["Grain flow", "Grain flow forging"]] },
+  components: { label: "Components", intro: "Where forged steel is used, by part and by vehicle type.", suffix: "forged automotive", topics: [
+    ["Crankshaft", "Crankshaft"], ["Connecting rod", "Connecting rod"], ["Camshaft", "Camshaft"], ["Transmission gears", "Gear"],
+    ["Steering knuckle", "Steering knuckle"], ["Axle beam", "Axle"], ["Wheel hub", "Wheel bearing"], ["Passenger cars", "Passenger car"], ["Commercial trucks", "Truck"], ["Electric vehicles", "Electric vehicle"], ["Two-wheelers", "Motorcycle"]] },
+  innovation: { label: "Innovation", intro: "Recent research, newest first.", suffix: "", recent: true, topics: [
+    ["Warm forging", "warm forging steel"], ["Bainitic steels", "bainitic forging steel automotive"], ["Process simulation", "forging process simulation FEM automotive"],
+    ["Lightweighting", "lightweight forged automotive steel"], ["EV drivetrain", "forged steel electric vehicle drivetrain"], ["Machine learning", "machine learning forging process"], ["Sustainability", "low carbon steel forging"]] },
+  news: { label: "News", intro: "Latest headlines from the last two weeks. Select a card to read the article at its source.", news: true, topics: [
+    ["Steel industry", "steel industry"], ["Forging", "forging industry steel"], ["Automotive steel", "automotive steel"], ["Steel prices", "steel prices"]] },
+};
+
+const MORE = {
+  grades: { intro: "Meet the workhorses. Every grade trades strength, toughness and cost differently, so see what each one is built for.", ph: "Not listed? Try 34CrNiMo6, SAE 4130 or any grade", add: [["AISI 5140","5140 steel"],["AISI 4130","4130 steel"],["AISI 9310","9310 steel"],["27MnCr5","27MnCr5"],["30MnVS6","30MnVS6"],["34CrNiMo6","34CrNiMo6"],["18CrNiMo7-6","18CrNiMo7-6"],["41Cr4","41Cr4"],["Boron steel 15B41","Boron steel"],["C70S6 (crackable)","Fracture splitting"],["Austenitic stainless","Austenitic stainless steel"],["Ti-6Al-4V","Ti-6Al-4V"]] },
+  tests: { intro: "Forgings earn trust by passing tests. Here is how strength, fatigue life and hidden flaws get checked.", ph: "Not listed? Try Jominy, eddy current or any test", add: [["Rockwell","Rockwell scale"],["Brinell","Brinell scale"],["Jominy end-quench","Jominy end quench test"],["Fracture toughness","Fracture toughness"],["Residual stress","Residual stress"],["Eddy current","Eddy-current testing"],["Dye penetrant","Dye penetrant inspection"],["Radiography","Industrial radiography"],["Spectrometry (OES)","Optical emission spectrometry"],["Decarburization","Decarburization"],["Salt spray","Salt spray test"],["Grain size","Grain size"]] },
+  components: { intro: "From the engine to the wheel end, here is where forging does the heavy lifting.", ph: "Not listed? Try ball joint, flywheel or any part", add: [["Universal joint","Universal joint"],["CV joint","Constant-velocity joint"],["Differential","Differential (mechanical device)"],["Control arm","Control arm"],["Ball joint","Ball joint"],["Tie rod","Tie rod"],["Brake caliper","Brake caliper"],["Flywheel","Flywheel"],["Rocker arm","Rocker arm"],["Engine valve","Poppet valve"],["Drive shaft","Drive shaft"],["Tractors","Tractor"],["Buses","Bus"],["Off-highway","Heavy equipment"]] },
+  innovation: { intro: "What is new on the research bench, newest first.", ph: "Try digital twin, nanobainite or any idea", add: [["Cold forging","cold forging steel"],["Net-shape forging","precision net-shape forging"],["Digital twin","digital twin forging"],["Induction heating","induction heating forging"],["Nanobainite","nanostructured bainite steel"],["Hydrogen embrittlement","hydrogen embrittlement high strength steel"],["Green steel","green steel hydrogen automotive"],["Steel vs aluminium","forged steel versus aluminium automotive"],["Skipping heat treatment","forging cooling control eliminating heat treatment"]] },
+  news: { ph: "Try Bharat Forge, steel tariffs or any company", add: [["Steel tariffs","steel tariffs"],["Tata Steel","Tata Steel"],["Bharat Forge","Bharat Forge"],["Auto industry","automobile industry steel demand"],["Scrap prices","steel scrap prices"],["Green steel","green steel"]] },
+};
+for (const [k, m] of Object.entries(MORE)) { const t = SECTIONS[k]; if (m.intro) t.intro = m.intro; t.ph = m.ph; t.topics.push(...m.add); }
+const WAIT = ["Heating the billet…", "Checking the grain flow…", "Quenching the results…", "Pulling the latest papers…"];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let sec = "grades", topic = 0, token = 0, custom = "";
+
+function renderTabs() {
+  $("tabs").innerHTML = Object.entries(SECTIONS).map(([k, s]) =>
+    `<button role="tab" data-k="${k}" aria-selected="${k === sec}">${s.label}</button>`).join("");
+}
+function renderChips() {
+  const s = SECTIONS[sec];
+  $("intro").textContent = s.intro; $("q").placeholder = s.ph;
+  $("chips").innerHTML = s.topics.map((t, i) =>
+    `<button data-i="${i}" aria-pressed="${i === topic}">${esc(t[0])}</button>`).join("");
+}
+
+async function load() {
+  const s = SECTIONS[sec], t = topic < 0 ? [custom, custom] : s.topics[topic], my = ++token;
+  $("out").innerHTML = `<div class="state">${WAIT[Math.floor(Math.random() * WAIT.length)]}</div>`;
+  try {
+    if (s.news) {
+      const d = await (await fetch(`/api/news?q=${encodeURIComponent(t[1])}`)).json();
+      if (my !== token) return;
+      $("out").innerHTML = d.items.length
+        ? `<div class="grid">${d.items.map((n) => `<a class="card" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(n.title)}</strong><span class="meta">${esc(n.source)} · ${new Date(n.date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span></a>`).join("")}</div>`
+        : `<div class="state">${esc(d.error || "No recent articles found.")} Try another search.</div>`;
+      return;
+    }
+    const q = `${t[0]} ${s.suffix}`.trim();
+    const d = await (await fetch(`/api/topic?q=${encodeURIComponent(q)}&wiki=${encodeURIComponent(s.recent ? "" : t[1])}&recent=${s.recent ? 1 : 0}`)).json();
+    if (my !== token) return;
+    let html = "";
+    if (d.reference) html += `<section class="ref"><h2>${esc(d.reference.title)}</h2><p>${esc(d.reference.extract)}</p><a class="src" href="${esc(d.reference.url)}" target="_blank" rel="noopener noreferrer">Source: ${esc(d.reference.source)}</a></section>`;
+    html += `<h3>Research papers</h3>`;
+    html += d.papers.length
+      ? `<div class="grid">${d.papers.map((p) => `<a class="card" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(p.title)}</strong><span class="meta">${esc(p.authors)}${p.venue ? " · " + esc(p.venue) : ""} · ${p.year}</span><span class="src">Source: ${esc(p.source)}</span></a>`).join("")}</div>`
+      : `<div class="state">${esc(d.error || "No papers found for this topic.")}</div>`;
+    $("out").innerHTML = html;
+  } catch {
+    if (my === token) $("out").innerHTML = `<div class="state">Could not load this topic. Check your connection and select it again.</div>`;
+  }
+}
+
+$("tabs").addEventListener("click", (e) => { const k = e.target.dataset.k; if (k) { sec = k; topic = 0; $("q").value = ""; renderTabs(); renderChips(); load(); } });
+$("chips").addEventListener("click", (e) => { const i = e.target.dataset.i; if (i !== undefined) { topic = +i; renderChips(); load(); } });
+$("find").addEventListener("submit", (e) => { e.preventDefault(); const v = $("q").value.trim(); if (v) { custom = v; topic = -1; renderChips(); load(); } });
+$("rand").addEventListener("click", () => { const n = SECTIONS[sec].topics.length; topic = Math.floor(Math.random() * n); $("q").value = ""; renderChips(); load(); });
+renderTabs(); renderChips(); load();
+</script>
+</body>
+</html>
